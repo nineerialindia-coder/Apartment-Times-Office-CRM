@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apartment Times Office CRM</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161b24;
+    --surface2: #1e2535;
+    --border: #2a3347;
+    --accent: #4f8ef7;
+    --accent2: #7c5af7;
+    --green: #22d3a0;
+    --amber: #f5a623;
+    --red: #f75a5a;
+    --text: #e8edf5;
+    --muted: #7a8aa0;
+    --card: #1a2030;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Montserrat',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+
+  /* SIDEBAR */
+  .sidebar {
+    position:fixed; left:0; top:0; height:100vh; width:240px;
+    background:var(--surface); border-right:1px solid var(--border);
+    display:flex; flex-direction:column; z-index:100;
+    transition: transform .3s ease;
+  }
+  .logo {
+    padding:24px 20px 20px;
+    border-bottom:1px solid var(--border);
+  }
+  .logo-mark { font-family:'Montserrat',sans-serif; font-weight:800; font-size:18px; letter-spacing:-0.5px; }
+  .logo-mark span { color:var(--accent); }
+  .logo-sub { font-size:11px; color:var(--muted); letter-spacing:1.5px; text-transform:uppercase; margin-top:3px; }
+
+  .nav { flex:1; padding:16px 12px; overflow-y:auto; }
+  .nav-section { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:1.5px; padding:12px 8px 6px; }
+  .nav-item {
+    display:flex; align-items:center; gap:10px; padding:10px 12px;
+    border-radius:8px; cursor:pointer; font-size:14px; color:var(--muted);
+    transition:all .2s; margin-bottom:2px;
+  }
+  .nav-item:hover { background:var(--surface2); color:var(--text); }
+  .nav-item.active { background:rgba(79,142,247,.15); color:var(--accent); }
+  .nav-item svg { width:16px; height:16px; flex-shrink:0; }
+  .nav-badge { margin-left:auto; background:var(--accent); color:#fff; font-size:10px; padding:1px 6px; border-radius:10px; }
+
+  .sidebar-footer { padding:16px; border-top:1px solid var(--border); }
+  .user-chip { display:flex; align-items:center; gap:10px; }
+  .avatar { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; font-family:'Montserrat',sans-serif; font-weight:700; font-size:13px; flex-shrink:0; }
+  .user-name { font-size:13px; font-weight:500; }
+  .user-role { font-size:11px; color:var(--muted); }
+
+  /* MAIN */
+  .main { margin-left:240px; min-height:100vh; transition:margin .3s ease; }
+
+  /* TOPBAR */
+  .topbar {
+    background:var(--surface); border-bottom:1px solid var(--border);
+    padding:14px 28px; display:flex; align-items:center; gap:16px;
+    position:sticky; top:0; z-index:50;
+  }
+  .hamburger { display:none; cursor:pointer; flex-direction:column; gap:5px; background:none; border:none; padding:4px; }
+  .hamburger span { display:block; width:22px; height:2px; background:var(--text); border-radius:2px; transition:all .3s; }
+  .page-title { font-family:'Montserrat',sans-serif; font-weight:700; font-size:20px; flex:1; }
+  .topbar-actions { display:flex; align-items:center; gap:10px; margin-left:auto; }
+  .btn { padding:8px 16px; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; border:none; transition:all .2s; font-family:'Montserrat',sans-serif; }
+  .btn-primary { background:var(--accent); color:#fff; }
+  .btn-primary:hover { background:#3a7de8; }
+  .btn-ghost { background:transparent; color:var(--muted); border:1px solid var(--border); }
+  .btn-ghost:hover { background:var(--surface2); color:var(--text); }
+  .search-bar { display:flex; align-items:center; gap:8px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:7px 12px; font-size:13px; color:var(--muted); cursor:text; }
+  .search-bar input { background:none; border:none; outline:none; color:var(--text); font-size:13px; width:180px; }
+  .notif-btn { width:34px; height:34px; border-radius:8px; background:var(--surface2); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; cursor:pointer; position:relative; }
+  .notif-dot { position:absolute; top:6px; right:6px; width:7px; height:7px; background:var(--red); border-radius:50%; border:2px solid var(--surface); }
+
+  /* CONTENT */
+  .content { padding:28px; }
+
+  /* MODULE PANELS */
+  .module { display:none; }
+  .module.active { display:block; }
+
+  /* STATS GRID */
+  .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:28px; }
+  .stat-card {
+    background:var(--card); border:1px solid var(--border); border-radius:12px;
+    padding:20px; position:relative; overflow:hidden;
+  }
+  .stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; }
+  .stat-card.blue::before { background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+  .stat-card.green::before { background:linear-gradient(90deg,var(--green),#17a37a); }
+  .stat-card.amber::before { background:linear-gradient(90deg,var(--amber),#d4891c); }
+  .stat-card.red::before { background:linear-gradient(90deg,var(--red),#c94040); }
+  .stat-label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+  .stat-value { font-family:'Montserrat',sans-serif; font-size:30px; font-weight:800; margin:8px 0 4px; }
+  .stat-delta { font-size:12px; color:var(--green); }
+  .stat-icon { position:absolute; right:16px; top:18px; opacity:.15; }
+  .stat-icon svg { width:36px; height:36px; }
+
+  /* SECTION HEADER */
+  .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  .section-title { font-family:'Montserrat',sans-serif; font-weight:700; font-size:16px; }
+
+  /* TABLE */
+  .table-wrap { background:var(--card); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  table { width:100%; border-collapse:collapse; }
+  thead tr { border-bottom:1px solid var(--border); background:var(--surface2); }
+  th { padding:12px 16px; text-align:left; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; font-weight:500; white-space:nowrap; }
+  td { padding:13px 16px; font-size:14px; border-bottom:1px solid var(--border); vertical-align:middle; }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:rgba(255,255,255,.02); }
+
+  /* BADGES */
+  .badge { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:20px; font-size:12px; font-weight:500; }
+  .badge::before { content:''; width:6px; height:6px; border-radius:50%; }
+  .badge-green { background:rgba(34,211,160,.1); color:var(--green); }
+  .badge-green::before { background:var(--green); }
+  .badge-amber { background:rgba(245,166,35,.1); color:var(--amber); }
+  .badge-amber::before { background:var(--amber); }
+  .badge-red { background:rgba(247,90,90,.1); color:var(--red); }
+  .badge-red::before { background:var(--red); }
+  .badge-blue { background:rgba(79,142,247,.1); color:var(--accent); }
+  .badge-blue::before { background:var(--accent); }
+
+  /* TWO COL GRID */
+  .two-col { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+  .three-col { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-bottom:16px; }
+
+  /* MINI CARD */
+  .mini-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; }
+  .mini-card-title { font-family:'Montserrat',sans-serif; font-weight:700; font-size:14px; margin-bottom:14px; }
+
+  /* PROGRESS */
+  .progress-row { display:flex; align-items:center; gap:12px; margin-bottom:12px; font-size:13px; }
+  .progress-label { width:120px; color:var(--muted); flex-shrink:0; }
+  .progress-bar-wrap { flex:1; background:var(--surface2); border-radius:10px; height:6px; overflow:hidden; }
+  .progress-bar { height:100%; border-radius:10px; }
+  .progress-val { width:36px; text-align:right; font-size:12px; color:var(--muted); }
+
+  /* MODAL */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.6); backdrop-filter:blur(4px); z-index:200; display:none; align-items:center; justify-content:center; padding:20px; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:var(--surface); border:1px solid var(--border); border-radius:16px; width:100%; max-width:520px; max-height:90vh; overflow-y:auto; }
+  .modal-header { padding:20px 24px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .modal-title { font-family:'Montserrat',sans-serif; font-weight:700; font-size:18px; }
+  .modal-close { width:32px; height:32px; border-radius:8px; border:1px solid var(--border); background:none; color:var(--muted); cursor:pointer; font-size:18px; display:flex; align-items:center; justify-content:center; }
+  .modal-body { padding:24px; }
+  .modal-footer { padding:16px 24px; border-top:1px solid var(--border); display:flex; gap:10px; justify-content:flex-end; }
+
+  /* FORM */
+  .form-group { margin-bottom:18px; }
+  .form-label { display:block; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:7px; }
+  .form-input, .form-select, .form-textarea {
+    width:100%; background:var(--surface2); border:1px solid var(--border);
+    border-radius:8px; padding:10px 14px; color:var(--text); font-size:14px;
+    font-family:'Montserrat',sans-serif; outline:none; transition:border .2s;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color:var(--accent); }
+  .form-select { cursor:pointer; }
+  .form-textarea { resize:vertical; min-height:90px; }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+
+  /* ACTION BTNS */
+  .action-btn { width:28px; height:28px; border-radius:6px; border:1px solid var(--border); background:none; color:var(--muted); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; transition:all .2s; }
+  .action-btn:hover { background:var(--surface2); color:var(--text); }
+  .action-btn.del:hover { border-color:var(--red); color:var(--red); background:rgba(247,90,90,.08); }
+
+  /* ALERT STRIP */
+  .alert-strip { background:rgba(245,166,35,.08); border:1px solid rgba(245,166,35,.25); border-radius:10px; padding:12px 16px; display:flex; align-items:center; gap:10px; font-size:13px; margin-bottom:16px; }
+  .alert-strip svg { color:var(--amber); flex-shrink:0; }
+
+  /* TOAST */
+  #toast { position:fixed; bottom:24px; right:24px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 18px; font-size:13px; z-index:999; transform:translateY(80px); opacity:0; transition:all .3s; box-shadow:0 8px 32px rgba(0,0,0,.4); display:flex; align-items:center; gap:10px; }
+  #toast.show { transform:translateY(0); opacity:1; }
+
+  /* CHART PLACEHOLDER */
+  .chart-area { height:160px; display:flex; align-items:flex-end; gap:8px; padding:10px 0 0; }
+  .chart-bar { flex:1; border-radius:4px 4px 0 0; position:relative; min-height:20px; transition:opacity .2s; }
+  .chart-bar:hover { opacity:.8; }
+  .chart-labels { display:flex; gap:8px; margin-top:6px; }
+  .chart-label { flex:1; text-align:center; font-size:10px; color:var(--muted); }
+
+  /* MOBILE OVERLAY */
+  .sidebar-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:99; }
+
+  /* RESPONSIVE */
+  @media(max-width:900px) {
+    .stats-grid { grid-template-columns:1fr 1fr; }
+    .three-col { grid-template-columns:1fr 1fr; }
+  }
+  @media(max-width:700px) {
+    .sidebar { transform:translateX(-100%); }
+    .sidebar.open { transform:translateX(0); }
+    .sidebar-overlay.open { display:block; }
+    .main { margin-left:0; }
+    .hamburger { display:flex; }
+    .stats-grid { grid-template-columns:1fr 1fr; }
+    .two-col { grid-template-columns:1fr; }
+    .three-col { grid-template-columns:1fr; }
+    .content { padding:16px; }
+    .topbar { padding:12px 16px; }
+    .search-bar { display:none; }
+    .form-row { grid-template-columns:1fr; }
+    table { min-width:600px; }
+    .table-wrap { overflow-x:auto; }
+  }
+  @media(max-width:440px) {
+    .stats-grid { grid-template-columns:1fr; }
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width:5px; height:5px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:10px; }
+
+  /* ANIMATE IN */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:none} }
+  .module.active .stat-card, .module.active .table-wrap, .module.active .mini-card {
+    animation: fadeUp .3s ease both;
+  }
+  .module.active .stat-card:nth-child(2) { animation-delay:.06s; }
+  .module.active .stat-card:nth-child(3) { animation-delay:.12s; }
+  .module.active .stat-card:nth-child(4) { animation-delay:.18s; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR OVERLAY -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="logo">
+    <div class="logo-mark">Apartment<span>Times</span></div>
+    <div class="logo-sub">Office CRM</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Overview</div>
+    <div class="nav-item active" onclick="showModule('dashboard',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </div>
+
+    <div class="nav-section">Modules</div>
+    <div class="nav-item" onclick="showModule('service',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      Service Management
+      <span class="nav-badge">5</span>
+    </div>
+    <div class="nav-item" onclick="showModule('inventory',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+      Inventory
+    </div>
+    <div class="nav-item" onclick="showModule('clients',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Client Management
+    </div>
+    <div class="nav-item" onclick="showModule('billing',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+      Billing
+    </div>
+
+    <div class="nav-section">System</div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93A10 10 0 0 0 4.93 19.07"/><path d="M4.93 4.93A10 10 0 0 1 19.07 19.07"/></svg>
+      Reports
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93A10 10 0 0 0 4.93 19.07M4.93 4.93A10 10 0 0 1 19.07 19.07M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      Settings
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="avatar">AD</div>
+      <div>
+        <div class="user-name">Admin</div>
+        <div class="user-role">Super Admin</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <button class="hamburger" onclick="toggleSidebar()">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="page-title" id="pageTitle">Dashboard</div>
+    <div class="topbar-actions">
+      <div class="search-bar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" placeholder="Search...">
+      </div>
+      <div class="notif-btn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div class="notif-dot"></div>
+      </div>
+      <button class="btn btn-primary" onclick="openModal()">+ New</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="module active" id="mod-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card blue">
+          <div class="stat-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+          <div class="stat-label">Active Services</div>
+          <div class="stat-value">24</div>
+          <div class="stat-delta">↑ 3 this week</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+          <div class="stat-label">Inventory Items</div>
+          <div class="stat-value">138</div>
+          <div class="stat-delta">↑ 12 new items</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+          <div class="stat-label">Total Clients</div>
+          <div class="stat-value">87</div>
+          <div class="stat-delta">↑ 5 this month</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-icon"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div>
+          <div class="stat-label">Revenue (₹)</div>
+          <div class="stat-value">4.2L</div>
+          <div class="stat-delta">↑ 8% vs last month</div>
+        </div>
+      </div>
+
+      <div class="alert-strip">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span><strong style="color:var(--amber)">3 items</strong> are running low on stock — <a href="#" style="color:var(--accent);text-decoration:none" onclick="showModule('inventory',document.querySelectorAll('.nav-item')[3])">View Inventory</a></span>
+      </div>
+
+      <div class="two-col">
+        <div class="mini-card">
+          <div class="mini-card-title">Service Status Overview</div>
+          <div class="progress-row"><span class="progress-label">Completed</span><div class="progress-bar-wrap"><div class="progress-bar" style="width:62%;background:var(--green)"></div></div><span class="progress-val">62%</span></div>
+          <div class="progress-row"><span class="progress-label">In Progress</span><div class="progress-bar-wrap"><div class="progress-bar" style="width:25%;background:var(--accent)"></div></div><span class="progress-val">25%</span></div>
+          <div class="progress-row"><span class="progress-label">Pending</span><div class="progress-bar-wrap"><div class="progress-bar" style="width:13%;background:var(--amber)"></div></div><span class="progress-val">13%</span></div>
+        </div>
+        <div class="mini-card">
+          <div class="mini-card-title">Monthly Revenue (₹ Lakhs)</div>
+          <div class="chart-area">
+            <div class="chart-bar" style="height:55%;background:linear-gradient(to top,var(--accent),var(--accent2));opacity:.6"></div>
+            <div class="chart-bar" style="height:70%;background:linear-gradient(to top,var(--accent),var(--accent2));opacity:.65"></div>
+            <div class="chart-bar" style="height:45%;background:linear-gradient(to top,var(--accent),var(--accent2));opacity:.6"></div>
+            <div class="chart-bar" style="height:80%;background:linear-gradient(to top,var(--accent),var(--accent2));opacity:.7"></div>
+            <div class="chart-bar" style="height:60%;background:linear-gradient(to top,var(--accent),var(--accent2));opacity:.65"></div>
+            <div class="chart-bar" style="height:100%;background:linear-gradient(to top,var(--accent),var(--accent2))"></div>
+          </div>
+          <div class="chart-labels">
+            <span class="chart-label">Jan</span><span class="chart-label">Feb</span><span class="chart-label">Mar</span><span class="chart-label">Apr</span><span class="chart-label">May</span><span class="chart-label">Jun</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header"><div class="section-title">Recent Activity</div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Type</th><th>Description</th><th>Client</th><th>Date</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge badge-blue">Service</span></td><td>AC Maintenance Request</td><td>Rajesh Kumar</td><td>09 Apr 2026</td><td><span class="badge badge-amber">In Progress</span></td></tr>
+            <tr><td><span class="badge badge-green">Invoice</span></td><td>Invoice #INV-0042 raised</td><td>Priya Sharma</td><td>08 Apr 2026</td><td><span class="badge badge-green">Paid</span></td></tr>
+            <tr><td><span class="badge badge-amber">Inventory</span></td><td>Low stock: Electrical Switches</td><td>—</td><td>08 Apr 2026</td><td><span class="badge badge-red">Alert</span></td></tr>
+            <tr><td><span class="badge badge-blue">Client</span></td><td>New client registered</td><td>Sunita Verma</td><td>07 Apr 2026</td><td><span class="badge badge-green">Active</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SERVICE MANAGEMENT -->
+    <div class="module" id="mod-service">
+      <div class="stats-grid">
+        <div class="stat-card blue"><div class="stat-label">Total Requests</div><div class="stat-value">48</div><div class="stat-delta">↑ 6 this week</div></div>
+        <div class="stat-card amber"><div class="stat-label">Pending</div><div class="stat-value">7</div><div class="stat-delta">Needs attention</div></div>
+        <div class="stat-card blue"><div class="stat-label">In Progress</div><div class="stat-value">12</div><div class="stat-delta">On schedule</div></div>
+        <div class="stat-card green"><div class="stat-label">Completed</div><div class="stat-value">29</div><div class="stat-delta">This month</div></div>
+      </div>
+      <div class="section-header">
+        <div class="section-title">Service Requests</div>
+        <button class="btn btn-primary" onclick="openModal('service')">+ New Request</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>SR #</th><th>Service Type</th><th>Assigned To</th><th>Client</th><th>Scheduled</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="serviceTable">
+            <tr><td>#SR-001</td><td>Plumbing Repair</td><td>Ramesh Singh</td><td>Block A - 204</td><td>10 Apr 2026</td><td><span class="badge badge-amber">Pending</span></td><td><button class="action-btn" title="Edit">✏</button> <button class="action-btn del" title="Delete">✕</button></td></tr>
+            <tr><td>#SR-002</td><td>Electrical Work</td><td>Suresh Mehta</td><td>Block B - 101</td><td>09 Apr 2026</td><td><span class="badge badge-blue">In Progress</span></td><td><button class="action-btn">✏</button> <button class="action-btn del">✕</button></td></tr>
+            <tr><td>#SR-003</td><td>AC Maintenance</td><td>Rajiv Gupta</td><td>Block C - 305</td><td>08 Apr 2026</td><td><span class="badge badge-green">Completed</span></td><td><button class="action-btn">✏</button> <button class="action-btn del">✕</button></td></tr>
+            <tr><td>#SR-004</td><td>Painting</td><td>Mohan Lal</td><td>Block A - 108</td><td>11 Apr 2026</td><td><span class="badge badge-amber">Pending</span></td><td><button class="action-btn">✏</button> <button class="action-btn del">✕</button></td></tr>
+            <tr><td>#SR-005</td><td>Lift Maintenance</td><td>Dinesh Kumar</td><td>Common Area</td><td>12 Apr 2026</td><td><span class="badge badge-blue">In Progress</span></td><td><button class="action-btn">✏</button> <button class="action-btn del">✕</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- INVENTORY -->
+    <div class="module" id="mod-inventory">
+      <div class="stats-grid">
+        <div class="stat-card green"><div class="stat-label">Total Items</div><div class="stat-value">138</div><div class="stat-delta">Across 6 categories</div></div>
+        <div class="stat-card red"><div class="stat-label">Low Stock</div><div class="stat-value">3</div><div class="stat-delta">Below threshold</div></div>
+        <div class="stat-card amber"><div class="stat-label">Suppliers</div><div class="stat-value">12</div><div class="stat-delta">Active vendors</div></div>
+        <div class="stat-card blue"><div class="stat-label">Purchase Orders</div><div class="stat-value">8</div><div class="stat-delta">This month</div></div>
+      </div>
+      <div class="alert-strip">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span>Low stock alert: <strong style="color:var(--amber)">Electrical Switches (2), PVC Pipe (4), Paint (1L)</strong> — reorder required</span>
+      </div>
+      <div class="section-header">
+        <div class="section-title">Inventory Items</div>
+        <button class="btn btn-primary" onclick="openModal('inventory')">+ Add Item</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Item Code</th><th>Name</th><th>Category</th><th>In Stock</th><th>Min Level</th><th>Supplier</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            <tr><td>ITM-001</td><td>Electrical Switches</td><td>Electrical</td><td>2</td><td>10</td><td>Ravi Electricals</td><td><span class="badge badge-red">Low Stock</span></td><td><button class="action-btn">✏</button> <button class="action-btn del">✕</button></td></tr>
+            <tr><td>ITM-002</td><td>PVC Pipe 1"</td><td>Plumbing</td><td>4</td><td>15</td><td>Sharma Traders</td><td><span class="badge badge-red">Low Stock</span></td><td><button class="action-btn">✏</button> <button class="action-btn del">✕</button></td></tr>
+            <tr><td>ITM-003</td><td>Wall Paint (White)</td><td>Painting</td><td>12</td><td>10</td><td>Asian Paints Depot</td><td><span class="badge badge-green">In Stock</span></td><td><button class="action-btn">✏</button> <button class="action-btn del">✕</button></td></tr>
+            <tr><td>ITM-004</td><td>CCTV Camera</td><td>Security</td><td>6</td><td>4</td><td>TechVision Pvt</td><td><span class="badge badge-green">In Stock</span></td><td><button class="action-btn">✏</button> <button class="action-btn del">✕</button></td></tr>
+            <tr><td>ITM-005</td><td>Fire Extinguisher</td><td>Safety</td><td>8</td><td>5</td><td>SafePro India</td><td><span class="badge badge-green">In Stock</span></td><td><button class="action-btn">✏</button> <button class="action-btn del">✕</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CLIENTS -->
+    <div class="module" id="mod-clients">
+      <div class="stats-grid">
+        <div class="stat-card amber"><div class="stat-label">Total Clients</div><div class="stat-value">87</div><div class="stat-delta">↑ 5 this month</div></div>
+        <div class="stat-card green"><div class="stat-label">Active</div><div class="stat-value">74</div><div class="stat-delta">85% active rate</div></div>
+        <div class="stat-card blue"><div class="stat-label">Follow-ups Due</div><div class="stat-value">9</div><div class="stat-delta">This week</div></div>
+        <div class="stat-card red"><div class="stat-label">Inactive</div><div class="stat-value">13</div><div class="stat-delta">Needs re-engagement</div></div>
+      </div>
+      <div class="section-header">
+        <div class="section-title">Client Directory</div>
+        <button class="btn btn-primary" onclick="openModal('client')">+ Add Client</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Client ID</th><th>Name</th><th>Unit / Block</th><th>Contact</th><th>Type</th><th>Last Service</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            <tr><td>CLT-001</td><td>Rajesh Kumar</td><td>A-204</td><td>98765 43210</td><td>Resident</td><td>09 Apr 2026</td><td><span class="badge badge-green">Active</span></td><td><button class="action-btn">✏</button> <button class="action-btn del">✕</button></td></tr>
+            <tr><td>CLT-002</td><td>Priya Sharma</td><td>B-101</td><td>91234 56789</td><td>Owner</td><td>08 Apr 2026</td><td><span class="badge badge-green">Active</span></td><td><button class="action-btn">✏</button> <button class="action-btn del">✕</button></td></tr>
+            <tr><td>CLT-003</td><td>Sunita Verma</td><td>C-305</td><td>99001 12233</td><td>Tenant</td><td>07 Apr 2026</td><td><span class="badge badge-green">Active</span></td><td><button class="action-btn">✏</button> <button class="action-btn del">✕</button></td></tr>
+            <tr><td>CLT-004</td><td>Anil Mehta</td><td>A-110</td><td>87654 32109</td><td>Owner</td><td>01 Mar 2026</td><td><span class="badge badge-red">Inactive</span></td><td><button class="action-btn">✏</button> <button class="action-btn del">✕</button></td></tr>
+            <tr><td>CLT-005</td><td>Kavita Nair</td><td>D-202</td><td>93322 11004</td><td>Tenant</td><td>05 Apr 2026</td><td><span class="badge badge-green">Active</span></td><td><button class="action-btn">✏</button> <button class="action-btn del">✕</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- BILLING -->
+    <div class="module" id="mod-billing">
+      <div class="stats-grid">
+        <div class="stat-card blue"><div class="stat-label">Total Invoices</div><div class="stat-value">156</div><div class="stat-delta">This financial year</div></div>
+        <div class="stat-card green"><div class="stat-label">Paid (₹)</div><div class="stat-value">3.8L</div><div class="stat-delta">90% collection rate</div></div>
+        <div class="stat-card red"><div class="stat-label">Outstanding (₹)</div><div class="stat-value">42K</div><div class="stat-delta">8 pending invoices</div></div>
+        <div class="stat-card amber"><div class="stat-label">Overdue</div><div class="stat-value">3</div><div class="stat-delta">30+ days</div></div>
+      </div>
+      <div class="section-header">
+        <div class="section-title">Invoices & Payments</div>
+        <button class="btn btn-primary" onclick="openModal('billing')">+ New Invoice</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Invoice #</th><th>Client</th><th>Service</th><th>Amount (₹)</th><th>Tax (GST)</th><th>Total (₹)</th><th>Due Date</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            <tr><td>INV-0042</td><td>Priya Sharma</td><td>AC Maintenance</td><td>8,000</td><td>1,440</td><td>9,440</td><td>05 Apr 2026</td><td><span class="badge badge-green">Paid</span></td><td><button class="action-btn" title="Print">🖨</button> <button class="action-btn del">✕</button></td></tr>
+            <tr><td>INV-0041</td><td>Rajesh Kumar</td><td>Plumbing</td><td>3,500</td><td>630</td><td>4,130</td><td>10 Apr 2026</td><td><span class="badge badge-amber">Pending</span></td><td><button class="action-btn">🖨</button> <button class="action-btn del">✕</button></td></tr>
+            <tr><td>INV-0040</td><td>Anil Mehta</td><td>Painting</td><td>15,000</td><td>2,700</td><td>17,700</td><td>01 Mar 2026</td><td><span class="badge badge-red">Overdue</span></td><td><button class="action-btn">🖨</button> <button class="action-btn del">✕</button></td></tr>
+            <tr><td>INV-0039</td><td>Sunita Verma</td><td>Electrical</td><td>5,200</td><td>936</td><td>6,136</td><td>15 Apr 2026</td><td><span class="badge badge-amber">Pending</span></td><td><button class="action-btn">🖨</button> <button class="action-btn del">✕</button></td></tr>
+            <tr><td>INV-0038</td><td>Kavita Nair</td><td>Lift Maintenance</td><td>12,000</td><td>2,160</td><td>14,160</td><td>01 Apr 2026</td><td><span class="badge badge-green">Paid</span></td><td><button class="action-btn">🖨</button> <button class="action-btn del">✕</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</main>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">New Service Request</div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body" id="modalBody">
+      <!-- Dynamic content injected by JS -->
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveForm()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toastMsg">Saved successfully!</span>
+</div>
+
+<script>
+  // MODULE SWITCHING
+  function showModule(id, el) {
+    document.querySelectorAll('.module').forEach(m => m.classList.remove('active'));
+    document.getElementById('mod-' + id).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    if (el) el.classList.add('active');
+    const titles = { dashboard:'Dashboard', service:'Service Management', inventory:'Inventory Management', clients:'Client Management', billing:'Billing Management' };
+    document.getElementById('pageTitle').textContent = titles[id] || id;
+    if (window.innerWidth <= 700) toggleSidebar(false);
+  }
+
+  // SIDEBAR TOGGLE
+  function toggleSidebar(force) {
+    const sb = document.getElementById('sidebar');
+    const ov = document.getElementById('sidebarOverlay');
+    const open = force !== undefined ? force : !sb.classList.contains('open');
+    sb.classList.toggle('open', open);
+    ov.classList.toggle('open', open);
+  }
+
+  // MODAL FORMS
+  const modalForms = {
+    service: {
+      title: 'New Service Request',
+      body: `
+        <div class="form-group"><label class="form-label">Service Type</label>
+          <select class="form-select"><option>Plumbing</option><option>Electrical</option><option>AC Maintenance</option><option>Painting</option><option>Lift Maintenance</option><option>Other</option></select></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Client / Unit</label><input class="form-input" placeholder="e.g. Block A - 204"></div>
+          <div class="form-group"><label class="form-label">Assign To</label><input class="form-input" placeholder="Technician name"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Scheduled Date</label><input type="date" class="form-input"></div>
+          <div class="form-group"><label class="form-label">Priority</label><select class="form-select"><option>Normal</option><option>High</option><option>Urgent</option></select></div>
+        </div>
+        <div class="form-group"><label class="form-label">Description</label><textarea class="form-textarea" placeholder="Describe the service request..."></textarea></div>`
+    },
+    inventory: {
+      title: 'Add Inventory Item',
+      body: `
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Item Name</label><input class="form-input" placeholder="Item name"></div>
+          <div class="form-group"><label class="form-label">Category</label><select class="form-select"><option>Electrical</option><option>Plumbing</option><option>Painting</option><option>Safety</option><option>Security</option><option>Other</option></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Stock Quantity</label><input type="number" class="form-input" placeholder="0"></div>
+          <div class="form-group"><label class="form-label">Minimum Level</label><input type="number" class="form-input" placeholder="0"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Unit</label><input class="form-input" placeholder="pcs / metres / litres"></div>
+          <div class="form-group"><label class="form-label">Supplier</label><input class="form-input" placeholder="Supplier name"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Notes</label><textarea class="form-textarea" placeholder="Additional notes..."></textarea></div>`
+    },
+    client: {
+      title: 'Add New Client',
+      body: `
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" placeholder="Client name"></div>
+          <div class="form-group"><label class="form-label">Type</label><select class="form-select"><option>Resident</option><option>Owner</option><option>Tenant</option><option>Commercial</option></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Block / Unit</label><input class="form-input" placeholder="e.g. A-204"></div>
+          <div class="form-group"><label class="form-label">Contact Number</label><input class="form-input" placeholder="Mobile number"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Email Address</label><input type="email" class="form-input" placeholder="email@example.com"></div>
+        <div class="form-group"><label class="form-label">Notes</label><textarea class="form-textarea" placeholder="Additional information..."></textarea></div>`
+    },
+    billing: {
+      title: 'Generate New Invoice',
+      body: `
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Client</label><select class="form-select"><option>Rajesh Kumar (A-204)</option><option>Priya Sharma (B-101)</option><option>Sunita Verma (C-305)</option><option>Kavita Nair (D-202)</option></select></div>
+          <div class="form-group"><label class="form-label">Service</label><select class="form-select"><option>Plumbing</option><option>Electrical</option><option>AC Maintenance</option><option>Painting</option><option>Lift Maintenance</option></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Amount (₹)</label><input type="number" class="form-input" placeholder="0.00" oninput="calcGST(this)"></div>
+          <div class="form-group"><label class="form-label">GST % </label><select class="form-select" onchange="calcGST()"><option value="18">18%</option><option value="12">12%</option><option value="5">5%</option></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Total (₹)</label><input type="text" class="form-input" id="totalAmt" placeholder="Auto calculated" readonly style="background:var(--surface);color:var(--green)"></div>
+          <div class="form-group"><label class="form-label">Due Date</label><input type="date" class="form-input"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Notes</label><textarea class="form-textarea" placeholder="Payment terms, remarks..."></textarea></div>`
+    },
+    default: {
+      title: 'New Entry',
+      body: `<div class="form-group"><label class="form-label">Description</label><textarea class="form-textarea" placeholder="Enter details..."></textarea></div>`
+    }
+  };
+
+  function openModal(type) {
+    const cfg = modalForms[type] || modalForms.default;
+    document.getElementById('modalTitle').textContent = cfg.title;
+    document.getElementById('modalBody').innerHTML = cfg.body;
+    document.getElementById('modal').classList.add('open');
+  }
+  function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+  function calcGST(el) {
+    const amtEl = document.querySelector('#modalBody input[type=number]');
+    const gstEl = document.querySelector('#modalBody select:nth-of-type(2)');
+    const totalEl = document.getElementById('totalAmt');
+    if (!amtEl || !gstEl || !totalEl) return;
+    const amt = parseFloat(amtEl.value) || 0;
+    const gst = parseFloat(gstEl.value) || 18;
+    totalEl.value = (amt + amt * gst / 100).toLocaleString('en-IN', {minimumFractionDigits:2});
+  }
+
+  function saveForm() {
+    closeModal();
+    showToast('Record saved successfully!');
+  }
+
+  // TOAST
+  function showToast(msg) {
+    document.getElementById('toastMsg').textContent = msg;
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  // Close modal on overlay click
+  document.getElementById('modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+</script>
+</body>
+</html>
